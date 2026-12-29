@@ -1,0 +1,30 @@
+
+# Eclipse
+bin/
+*.launch
+.settings/
+.metadata/
+.classpath
+.project
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# Gradle
+.gradle/
+build/
+
+# Minecraft development runtime
+run/
+run-data/
+
+# Logs
+*.log
+
+# Operating system
+.DS_Store
+Thumbs.db
