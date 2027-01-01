@@ -1,4 +1,3 @@
-
 package net.nesil.endoriastructure;
 
 import net.minecraft.network.chat.Component;
@@ -44,24 +43,15 @@ public final class AltarBlockInteraction {
             return;
         }
 
-        WorldAltarData data = WorldAltarData.get(level);
-
-        if (!data.isGenerated()) {
-            return;
-        }
-
-        if (!data.getAltarPosition().equals(event.getPos())) {
-            return;
-        }
-
         ResourceLocation blockId = ForgeRegistries.BLOCKS.getKey(
                 level.getBlockState(event.getPos()).getBlock()
         );
 
-        // GUI is currently available only for the Sacrificial Table.
         if (!SACRIFICIAL_TABLE.equals(blockId)) {
             return;
         }
+
+        WorldAltarData data = WorldAltarData.get(level);
 
         NetworkHooks.openScreen(
                 player,

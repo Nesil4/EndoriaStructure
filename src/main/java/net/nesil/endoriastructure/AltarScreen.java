@@ -1,6 +1,7 @@
 
 package net.nesil.endoriastructure;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -8,6 +9,8 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+
+import java.util.Locale;
 
 public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
@@ -46,13 +49,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                             100,
                             24
                     )
-                    .tooltip(Tooltip.create(
-                            Component.literal(
-                                    "LIGHT - Path of Light\n\n"
-                                            + "A world shaped by light.\n"
-                                            + "Your choice applies to the whole world."
-                            )
-                    ))
+                    .tooltip(Tooltip.create(createLightTooltip()))
                     .build();
 
             Button darknessButton = Button.builder(
@@ -65,13 +62,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                             100,
                             24
                     )
-                    .tooltip(Tooltip.create(
-                            Component.literal(
-                                    "DARKNESS - Path of Darkness\n\n"
-                                            + "A world shaped by darkness.\n"
-                                            + "Your choice applies to the whole world."
-                            )
-                    ))
+                    .tooltip(Tooltip.create(createDarknessTooltip()))
                     .build();
 
             addRenderableWidget(lightButton);
@@ -129,7 +120,95 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         }
     }
 
+    private Component createLightTooltip() {
+
+        return Component.literal("LIGHT - Path of Light\n")
+                .withStyle(ChatFormatting.GOLD)
+
+                .append(Component.literal(
+                        "\nA world shaped by light.\n"
+                ).withStyle(ChatFormatting.YELLOW))
+
+                .append(Component.literal(
+                        "Classic gameplay experience.\n\n"
+                ).withStyle(ChatFormatting.WHITE))
+
+                .append(Component.literal(
+                        "Health multiplier: "
+                ).withStyle(ChatFormatting.GRAY))
+
+                .append(Component.literal(
+                        "x" + formatMultiplier(
+                                Config.LIGHT_HEALTH_MULTIPLIER.get()
+                        ) + "\n"
+                ).withStyle(ChatFormatting.GREEN))
+
+                .append(Component.literal(
+                        "Attack damage multiplier: "
+                ).withStyle(ChatFormatting.GRAY))
+
+                .append(Component.literal(
+                        "x" + formatMultiplier(
+                                Config.LIGHT_ATTACK_DAMAGE_MULTIPLIER.get()
+                        ) + "\n\n"
+                ).withStyle(ChatFormatting.GREEN))
+
+                .append(Component.literal(
+                        "Your choice applies to the whole world."
+                ).withStyle(ChatFormatting.GRAY));
+    }
+
+    private Component createDarknessTooltip() {
+
+        return Component.literal("DARKNESS - Path of Darkness\n")
+                .withStyle(ChatFormatting.DARK_PURPLE)
+
+                .append(Component.literal(
+                        "\nA world without mercy.\n"
+                ).withStyle(ChatFormatting.RED))
+
+                .append(Component.literal(
+                        "Stronger and deadlier creatures.\n\n"
+                ).withStyle(ChatFormatting.LIGHT_PURPLE))
+
+                .append(Component.literal(
+                        "Health multiplier: "
+                ).withStyle(ChatFormatting.GRAY))
+
+                .append(Component.literal(
+                        "x" + formatMultiplier(
+                                Config.DARKNESS_HEALTH_MULTIPLIER.get()
+                        ) + "\n"
+                ).withStyle(ChatFormatting.RED))
+
+                .append(Component.literal(
+                        "Attack damage multiplier: "
+                ).withStyle(ChatFormatting.GRAY))
+
+                .append(Component.literal(
+                        "x" + formatMultiplier(
+                                Config.DARKNESS_ATTACK_DAMAGE_MULTIPLIER.get()
+                        ) + "\n\n"
+                ).withStyle(ChatFormatting.RED))
+
+                .append(Component.literal(
+                        "Your choice applies to the whole world."
+                ).withStyle(ChatFormatting.GRAY));
+    }
+
+    private String formatMultiplier(double value) {
+
+        double truncated = Math.floor(value * 10.0) / 10.0;
+
+        return String.format(
+                Locale.ROOT,
+                "%.1f",
+                truncated
+        );
+    }
+
     private void choosePath(int buttonId) {
+
         if (minecraft == null || minecraft.gameMode == null) {
             return;
         }
@@ -143,38 +222,25 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     }
 
     private void openConfirmation() {
+
         confirmationOpen = true;
 
-        if (sacrificeButton != null) {
-            sacrificeButton.visible = false;
-        }
-
-        if (confirmButton != null) {
-            confirmButton.visible = true;
-        }
-
-        if (cancelButton != null) {
-            cancelButton.visible = true;
-        }
+        sacrificeButton.visible = false;
+        confirmButton.visible = true;
+        cancelButton.visible = true;
     }
 
     private void closeConfirmation() {
+
         confirmationOpen = false;
 
-        if (sacrificeButton != null) {
-            sacrificeButton.visible = true;
-        }
-
-        if (confirmButton != null) {
-            confirmButton.visible = false;
-        }
-
-        if (cancelButton != null) {
-            cancelButton.visible = false;
-        }
+        sacrificeButton.visible = true;
+        confirmButton.visible = false;
+        cancelButton.visible = false;
     }
 
     private void confirmSacrifice() {
+
         if (minecraft == null || minecraft.gameMode == null) {
             return;
         }
@@ -213,6 +279,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             int mouseY,
             float partialTick
     ) {
+
         renderBackground(graphics);
 
         int centerX = this.leftPos + this.imageWidth / 2;
@@ -262,9 +329,10 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
         } else {
 
-            int modeColor = menu.getInitialMode() == AltarMode.LIGHT
-                    ? 0xFFFFD76A
-                    : 0xFFB58BFF;
+            int modeColor =
+                    menu.getInitialMode() == AltarMode.LIGHT
+                            ? 0xFFFFD76A
+                            : 0xFFB58BFF;
 
             graphics.drawString(
                     font,
@@ -355,6 +423,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                 ItemStack preview = menu.getOfferingPreview();
 
                 if (!preview.isEmpty()) {
+
                     int itemX = centerX - 8;
                     int itemY = top + 116;
 
@@ -376,7 +445,9 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                                 mouseY
                         );
                     }
+
                 } else {
+
                     graphics.drawCenteredString(
                             font,
                             "No offering configured for this Stage.",

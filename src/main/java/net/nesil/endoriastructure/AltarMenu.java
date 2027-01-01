@@ -1,4 +1,3 @@
-
 package net.nesil.endoriastructure;
 
 import net.minecraft.core.BlockPos;
@@ -17,6 +16,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
 
 public class AltarMenu extends AbstractContainerMenu {
+
+    private static final ResourceLocation SACRIFICIAL_TABLE =
+            new ResourceLocation(
+                    "dungeons_and_combat",
+                    "sacrificial_table"
+            );
 
     private final BlockPos altarPosition;
     private final AltarMode initialMode;
@@ -50,7 +55,7 @@ public class AltarMenu extends AbstractContainerMenu {
     ) {
         super(ModMenus.ALTAR_MENU.get(), id);
 
-        this.altarPosition = altarPosition;
+        this.altarPosition = altarPosition.immutable();
         this.initialMode = mode;
         this.playerInventory = inventory;
         this.altarData = new SimpleContainerData(5);
@@ -63,7 +68,17 @@ public class AltarMenu extends AbstractContainerMenu {
         addDataSlots(altarData);
     }
 
+    private boolean isSacrificialTable(ServerLevel level) {
+
+        ResourceLocation blockId = ForgeRegistries.BLOCKS.getKey(
+                level.getBlockState(altarPosition).getBlock()
+        );
+
+        return SACRIFICIAL_TABLE.equals(blockId);
+    }
+
     private void updateAltarData(WorldAltarData data) {
+
         altarData.set(DATA_STAGE, data.getStage());
         altarData.set(DATA_MIN_LEVEL, data.getMinimumMobLevel());
         altarData.set(DATA_MAX_LEVEL, data.getMaximumMobLevel());
@@ -108,6 +123,7 @@ public class AltarMenu extends AbstractContainerMenu {
     }
 
     private TagKey<Item> getOfferingTag(int stage) {
+
         String tagName;
 
         if (stage <= 10) {
@@ -135,6 +151,7 @@ public class AltarMenu extends AbstractContainerMenu {
      * Used only as a visual example in the GUI.
      */
     public ItemStack getOfferingPreview() {
+
         TagKey<Item> requiredTag = getOfferingTag(getStage());
 
         for (Item item : ForgeRegistries.ITEMS.getValues()) {
@@ -150,6 +167,7 @@ public class AltarMenu extends AbstractContainerMenu {
      * Finds an actual offering in the player's inventory.
      */
     public ItemStack findAvailableOffering() {
+
         TagKey<Item> requiredTag = getOfferingTag(getStage());
 
         for (ItemStack stack : playerInventory.items) {
@@ -169,19 +187,21 @@ public class AltarMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int buttonId) {
+
         if (!(player.level() instanceof ServerLevel level)) {
+            return false;
+        }
+
+        // The player must still be interacting with a Sacrificial Table.
+        if (!isSacrificialTable(level)) {
             return false;
         }
 
         WorldAltarData data = WorldAltarData.get(level);
 
-        if (!data.isGenerated()
-                || !altarPosition.equals(data.getAltarPosition())) {
-            return false;
-        }
-
         // Choose Light or Darkness.
         if (buttonId == 0 || buttonId == 1) {
+
             if (data.getAltarMode() != AltarMode.NONE) {
                 player.sendSystemMessage(
                         Component.literal(
@@ -189,6 +209,7 @@ public class AltarMenu extends AbstractContainerMenu {
                                         + data.getAltarMode().getDisplayName()
                         )
                 );
+
                 return false;
             }
 
@@ -216,12 +237,14 @@ public class AltarMenu extends AbstractContainerMenu {
 
         // Confirm sacrifice.
         if (buttonId == 3) {
+
             if (data.getAltarMode() == AltarMode.NONE) {
                 player.sendSystemMessage(
                         Component.literal(
                                 "Choose Light or Darkness first!"
                         )
                 );
+
                 return false;
             }
 
@@ -234,6 +257,7 @@ public class AltarMenu extends AbstractContainerMenu {
                                 "You do not have the required offering."
                         )
                 );
+
                 return false;
             }
 
@@ -244,10 +268,6 @@ public class AltarMenu extends AbstractContainerMenu {
             player.getInventory().setChanged();
 
             boolean stageAdvanced = data.recordSacrifice();
-
-            if (stageAdvanced) {
-                data.getStage(); // Stage has already advanced.
-            }
 
             updateAltarData(data);
 
@@ -295,6 +315,7 @@ public class AltarMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+
         if (!player.isAlive()) {
             return false;
         }
@@ -308,10 +329,7 @@ public class AltarMenu extends AbstractContainerMenu {
         }
 
         if (player.level() instanceof ServerLevel level) {
-            WorldAltarData data = WorldAltarData.get(level);
-
-            return data.isGenerated()
-                    && altarPosition.equals(data.getAltarPosition());
+            return isSacrificialTable(level);
         }
 
         return true;

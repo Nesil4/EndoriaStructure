@@ -1,4 +1,3 @@
-
 package net.nesil.endoriastructure;
 
 import com.mojang.logging.LogUtils;
@@ -6,6 +5,7 @@ import com.mojang.brigadier.Command;
 
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -13,14 +13,13 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraft.core.BlockPos;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import org.slf4j.Logger;
 
@@ -30,7 +29,14 @@ public class Endoriastructure {
     public static final String MODID = "endoriastructure";
     public static final Logger LOGGER = LogUtils.getLogger();
 
+    private static final ResourceLocation SACRIFICIAL_TABLE =
+            new ResourceLocation(
+                    "dungeons_and_combat",
+                    "sacrificial_table"
+            );
+
     public Endoriastructure() {
+
         ModLoadingContext.get().registerConfig(
                 ModConfig.Type.COMMON,
                 Config.SPEC
@@ -48,6 +54,7 @@ public class Endoriastructure {
     // Generate the altar near the first player entering the Overworld.
     @SubscribeEvent
     public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
@@ -76,67 +83,53 @@ public class Endoriastructure {
                 overworld,
                 player.blockPosition()
         )) {
+
             LOGGER.info(
                     "Endoria altar generated near player {}.",
                     player.getGameProfile().getName()
             );
 
             player.sendSystemMessage(
-                    Component.literal("An Endoria Altar has appeared nearby.")
+                    Component.literal(
+                            "An Endoria Altar has appeared nearby."
+                    )
             );
         }
     }
 
-    // Protect the altar from being broken by players.
-    @SubscribeEvent
-    public void onBlockBreak(BlockEvent.BreakEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) {
-            return;
-        }
+    /*
+     * Sacrificial Tables can be mined normally.
+     * Their position is no longer protected or tied to world progression.
+     */
 
-        if (isAltarPosition(level, event.getPos())) {
-            event.setCanceled(true);
-        }
-    }
-
-    // Remove the altar from explosion block lists.
+    // Protect every Sacrificial Table from explosions.
     @SubscribeEvent
     public void onExplosionDetonate(ExplosionEvent.Detonate event) {
+
         if (!(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
 
-        WorldAltarData data = WorldAltarData.get(level);
+        event.getAffectedBlocks().removeIf(position -> {
 
-        if (!data.isGenerated()) {
-            return;
-        }
+            ResourceLocation blockId = ForgeRegistries.BLOCKS.getKey(
+                    level.getBlockState(position).getBlock()
+            );
 
-        BlockPos altarPosition = data.getAltarPosition();
-
-        event.getAffectedBlocks().removeIf(
-                position -> position.equals(altarPosition)
-        );
-    }
-
-    private boolean isAltarPosition(
-            ServerLevel level,
-            BlockPos position
-    ) {
-        WorldAltarData data = WorldAltarData.get(level);
-
-        return data.isGenerated()
-                && data.getAltarPosition().equals(position);
+            return SACRIFICIAL_TABLE.equals(blockId);
+        });
     }
 
     @SubscribeEvent
     public void onRegisterCommands(RegisterCommandsEvent event) {
+
         event.getDispatcher().register(
                 Commands.literal("endoriastructure")
                         .requires(source -> source.hasPermission(2))
                         .then(
                                 Commands.literal("mode")
                                         .executes(context -> {
+
                                             ServerLevel overworld =
                                                     context.getSource()
                                                             .getServer()
@@ -189,6 +182,7 @@ public class Endoriastructure {
             AltarMode mode,
             net.minecraft.commands.CommandSourceStack source
     ) {
+
         WorldAltarData data = WorldAltarData.get(overworld);
         data.setAltarMode(mode);
 
